@@ -20,22 +20,37 @@ connectDB();
 
 const app = express();
 
-const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
+const normalizeOrigin = (origin) => origin.trim().replace(/\/+$/, '');
+
+const defaultOrigins = [
+  'http://localhost:5173',
+  'https://expense-tracker-app-gold-theta.vercel.app',
+];
+
+const envOrigins = (process.env.CLIENT_URL || '')
   .split(',')
-  .map((origin) => origin.trim())
+  .map(normalizeOrigin)
   .filter(Boolean);
 
-// Middlewares
-app.use(cors({
+const allowedOrigins = new Set([...defaultOrigins, ...envOrigins]);
+
+const corsOptions = {
   origin: (origin, callback) => {
     // Allow requests without an Origin header (e.g. curl, Postman, server-to-server)
-    if (!origin || allowedOrigins.includes(origin)) {
+    if (!origin || allowedOrigins.has(normalizeOrigin(origin))) {
       return callback(null, true);
     }
-    return callback(new Error(`Origin ${origin} not allowed by CORS`));
+    return callback(null, false);
   },
-  credentials: true
-}));
+  methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+  credentials: true,
+  optionsSuccessStatus: 204
+};
+
+// Middlewares
+app.use(cors(corsOptions));
+app.options('*', cors(corsOptions));
 app.use(express.json());
 
 // Routes
