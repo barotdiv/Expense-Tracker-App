@@ -1,5 +1,36 @@
 import React, { useMemo } from 'react';
+import { getCategoryById } from '../constants/categories';
+import { formatCurrency } from '../utils/formatCurrency';
 import './AiExpenseSuggestion.css';
+
+const SAVING_TIPS_BY_CATEGORY = {
+  food: [
+    "Plan your meals for the week to avoid ordering out.",
+    "Buy groceries in bulk and look for discounts.",
+    "Limit eating out or ordering delivery to once a week."
+  ],
+  entertainment: [
+    "Cancel unused subscriptions (streaming, gym, etc.).",
+    "Look for free community events and outdoor activities.",
+    "Set a strict monthly limit for fun and stick to it."
+  ],
+  transport: [
+    "Consider carpooling, biking, or using public transportation.",
+    "Combine errands to save on fuel.",
+    "Regularly check your vehicle's tire pressure to improve gas mileage."
+  ],
+  shopping: [
+    "Implement a '24-hour rule' before making non-essential purchases.",
+    "Buy second-hand items when possible.",
+    "Unsubscribe from promotional emails to avoid temptation."
+  ],
+};
+
+const DEFAULT_SAVING_TIPS = [
+  "Track every single expense to find hidden leaks.",
+  "Automate a transfer to your savings account each payday.",
+  "Review your recurring bills and negotiate better rates."
+];
 
 const AiExpenseSuggestion = ({ expenses, budget }) => {
   const insights = useMemo(() => {
@@ -14,17 +45,19 @@ const AiExpenseSuggestion = ({ expenses, budget }) => {
     }, {});
 
     const categories = Object.keys(categoryTotals);
-    let highestCategory = categories[0];
-    let lowestCategory = categories[0];
+    let highestCategoryId = categories[0];
+    let lowestCategoryId = categories[0];
 
     categories.forEach(cat => {
-      if (categoryTotals[cat] > categoryTotals[highestCategory]) highestCategory = cat;
-      if (categoryTotals[cat] < categoryTotals[lowestCategory]) lowestCategory = cat;
+      if (categoryTotals[cat] > categoryTotals[highestCategoryId]) highestCategoryId = cat;
+      if (categoryTotals[cat] < categoryTotals[lowestCategoryId]) lowestCategoryId = cat;
     });
 
+    const highestCategory = getCategoryById(highestCategoryId).name;
+    const lowestCategory = getCategoryById(lowestCategoryId).name;
     const totalSpent = expenses.reduce((sum, exp) => sum + exp.amount, 0);
-    const highestAmount = categoryTotals[highestCategory];
-    const lowestAmount = categoryTotals[lowestCategory];
+    const highestAmount = categoryTotals[highestCategoryId];
+    const lowestAmount = categoryTotals[lowestCategoryId];
 
     // 3: Key Insights (Unusual spending)
     let unusualSpending = [];
@@ -41,38 +74,7 @@ const AiExpenseSuggestion = ({ expenses, budget }) => {
     }
 
     // 4: Saving Tips
-    let savingTips = [];
-    if (highestCategory === 'Food' || highestCategory === 'Dining' || highestCategory === 'Groceries') {
-      savingTips = [
-        "Plan your meals for the week to avoid ordering out.",
-        "Buy groceries in bulk and look for discounts.",
-        "Limit eating out or ordering delivery to once a week."
-      ];
-    } else if (highestCategory === 'Entertainment') {
-      savingTips = [
-        "Cancel unused subscriptions (streaming, gym, etc.).",
-        "Look for free community events and outdoor activities.",
-        "Set a strict monthly limit for fun and stick to it."
-      ];
-    } else if (highestCategory === 'Transport' || highestCategory === 'Transportation') {
-      savingTips = [
-        "Consider carpooling, biking, or using public transportation.",
-        "Combine errands to save on fuel.",
-        "Regularly check your vehicle's tire pressure to improve gas mileage."
-      ];
-    } else if (highestCategory === 'Shopping') {
-      savingTips = [
-        "Implement a '24-hour rule' before making non-essential purchases.",
-        "Buy second-hand items when possible.",
-        "Unsubscribe from promotional emails to avoid temptation."
-      ];
-    } else {
-      savingTips = [
-        "Track every single expense to find hidden leaks.",
-        "Automate a transfer to your savings account each payday.",
-        "Review your recurring bills and negotiate better rates."
-      ];
-    }
+    const savingTips = SAVING_TIPS_BY_CATEGORY[highestCategoryId] || DEFAULT_SAVING_TIPS;
 
     // 5: Budget Recommendation
     const recommendedBudget = Math.max(0, highestAmount * 0.85); // Suggest 15% reduction
@@ -129,11 +131,11 @@ const AiExpenseSuggestion = ({ expenses, budget }) => {
           <div className="insight-body">
             <div className="summary-item">
               <span className="summary-label">Highest Spend:</span>
-              <span className="summary-value highlight-bad">{insights.highestCategory} (${insights.highestAmount.toFixed(2)})</span>
+              <span className="summary-value highlight-bad">{insights.highestCategory} ({formatCurrency(insights.highestAmount)})</span>
             </div>
             <div className="summary-item">
               <span className="summary-label">Lowest Spend:</span>
-              <span className="summary-value highlight-good">{insights.lowestCategory} (${insights.lowestAmount.toFixed(2)})</span>
+              <span className="summary-value highlight-good">{insights.lowestCategory} ({formatCurrency(insights.lowestAmount)})</span>
             </div>
           </div>
         </div>
@@ -163,7 +165,7 @@ const AiExpenseSuggestion = ({ expenses, budget }) => {
           <h4 className="insight-title">🎯 Budget Recommendation</h4>
           <div className="recommendation-box">
             <p>Target for <strong>{insights.highestCategory}</strong> next month:</p>
-            <div className="recommended-amount">${insights.recommendedBudget.toFixed(2)}</div>
+            <div className="recommended-amount">{formatCurrency(insights.recommendedBudget)}</div>
             <p className="recommendation-subtext">Cutting back by ~15% helps build your savings.</p>
           </div>
         </div>

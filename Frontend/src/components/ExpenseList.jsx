@@ -1,7 +1,15 @@
 import React, { useState } from 'react';
 import { CATEGORIES, getCategoryById } from '../constants/categories';
+import { formatCurrency } from '../utils/formatCurrency';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+
+const toDateInputValue = (dateValue) => {
+  if (!dateValue) return '';
+  const d = new Date(dateValue);
+  if (isNaN(d.getTime())) return '';
+  return d.toISOString().split('T')[0];
+};
 
 function ExpenseList({ expenses, onDeleteExpense, onEditExpense }) {
   const [search, setSearch] = useState('');
@@ -11,7 +19,10 @@ function ExpenseList({ expenses, onDeleteExpense, onEditExpense }) {
   const [endDate, setEndDate] = useState('');
 
   const [editingId, setEditingId] = useState(null);
+  const [editTitle, setEditTitle] = useState('');
   const [editAmount, setEditAmount] = useState('');
+  const [editCategory, setEditCategory] = useState(CATEGORIES[0].id);
+  const [editDate, setEditDate] = useState('');
 
   // 1. Filter expenses
   const filteredExpenses = expenses.filter((item) => {
@@ -46,15 +57,6 @@ function ExpenseList({ expenses, onDeleteExpense, onEditExpense }) {
   // Summary
   const totalFilteredAmount = filteredExpenses.reduce((sum, item) => sum + item.amount, 0);
   const totalFilteredCount = filteredExpenses.length;
-
-  // Format currency
-  const formatCurrency = (value) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-      maximumFractionDigits: 2
-    }).format(value);
-  };
 
   // Format date nicely
   const formatDate = (dateString) => {
@@ -92,6 +94,7 @@ function ExpenseList({ expenses, onDeleteExpense, onEditExpense }) {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
   const exportToPDF = () => {
@@ -255,13 +258,39 @@ function ExpenseList({ expenses, onDeleteExpense, onEditExpense }) {
                   </div>
                 </div>
 
-                <div className="expense-info-right" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <div className="expense-info-right" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                   {editingId === item.id ? (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
+                      <input
+                        type="text"
+                        value={editTitle}
+                        onChange={(e) => setEditTitle(e.target.value)}
+                        aria-label="Edit description"
+                        maxLength={60}
+                        style={{ width: '130px', padding: '0.3rem', borderRadius: '4px', border: '1px solid var(--border-card, #ccc)', background: 'var(--bg-main)', color: 'var(--text-main)' }}
+                      />
+                      <select
+                        value={editCategory}
+                        onChange={(e) => setEditCategory(e.target.value)}
+                        aria-label="Edit category"
+                        style={{ padding: '0.3rem', borderRadius: '4px', border: '1px solid var(--border-card, #ccc)', background: 'var(--bg-main)', color: 'var(--text-main)' }}
+                      >
+                        {CATEGORIES.map((c) => (
+                          <option key={c.id} value={c.id}>{c.icon} {c.name}</option>
+                        ))}
+                      </select>
+                      <input
+                        type="date"
+                        value={editDate}
+                        onChange={(e) => setEditDate(e.target.value)}
+                        aria-label="Edit date"
+                        style={{ padding: '0.3rem', borderRadius: '4px', border: '1px solid var(--border-card, #ccc)', background: 'var(--bg-main)', color: 'var(--text-main)' }}
+                      />
                       <input
                         type="number"
                         value={editAmount}
                         onChange={(e) => setEditAmount(e.target.value)}
+                        aria-label="Edit amount"
                         style={{ width: '80px', padding: '0.3rem', borderRadius: '4px', border: '1px solid var(--border-card, #ccc)', background: 'var(--bg-main)', color: 'var(--text-main)' }}
                         min="0.01"
                         step="any"
@@ -269,13 +298,18 @@ function ExpenseList({ expenses, onDeleteExpense, onEditExpense }) {
                       />
                       <button
                         onClick={() => {
-                          if (editAmount && parseFloat(editAmount) > 0) {
-                            onEditExpense(item.id, editAmount);
+                          if (editTitle.trim() && editAmount && parseFloat(editAmount) > 0) {
+                            onEditExpense(item.id, {
+                              title: editTitle.trim(),
+                              amount: parseFloat(editAmount),
+                              category: editCategory,
+                              date: editDate || item.date,
+                            });
                             setEditingId(null);
                           }
                         }}
                         style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '1rem', padding: '0.2rem' }}
-                        title="Save amount"
+                        title="Save expense"
                       >
                         ✅
                       </button>
@@ -295,13 +329,16 @@ function ExpenseList({ expenses, onDeleteExpense, onEditExpense }) {
                       <button
                         onClick={() => {
                           setEditingId(item.id);
+                          setEditTitle(item.title);
                           setEditAmount(item.amount);
+                          setEditCategory(item.category || CATEGORIES[0].id);
+                          setEditDate(toDateInputValue(item.date));
                         }}
                         style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '1rem', padding: '0.2rem', opacity: 0.7 }}
                         onMouseOver={(e) => e.currentTarget.style.opacity = 1}
                         onMouseOut={(e) => e.currentTarget.style.opacity = 0.7}
-                        title="Edit amount"
-                        aria-label={`Edit expense amount: ${item.title}`}
+                        title="Edit expense"
+                        aria-label={`Edit expense: ${item.title}`}
                       >
                         ✏️
                       </button>

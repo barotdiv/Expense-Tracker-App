@@ -1,4 +1,5 @@
 import jwt from 'jsonwebtoken';
+import { getJwtSecret } from '../config/jwt.js';
 
 const auth = async (req, res, next) => {
   try {
@@ -12,7 +13,7 @@ const auth = async (req, res, next) => {
       return res.status(401).json({ message: 'Token missing, authorization denied' });
     }
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'your_jwt_secret_key_here_spendwise');
+    const decoded = jwt.verify(token, getJwtSecret());
     req.user = { id: decoded.id };
     next();
   } catch (error) {

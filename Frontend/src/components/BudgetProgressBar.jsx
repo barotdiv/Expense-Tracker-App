@@ -1,16 +1,8 @@
 import React from 'react';
+import { formatCurrency } from '../utils/formatCurrency';
 
 function BudgetProgressBar({ budget, remainingBudget, usagePercentage }) {
   const isNegative = remainingBudget < 0;
-  
-  // Format currency for text
-  const formatCurrency = (value) => {
-    return new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: 'INR',
-      maximumFractionDigits: 2
-    }).format(value);
-  };
 
   const progressPercent = budget > 0 ? Math.min(usagePercentage, 100) : 0;
   

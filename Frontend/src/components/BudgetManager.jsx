@@ -1,24 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import BudgetSummary from './BudgetSummary';
 import BudgetProgressBar from './BudgetProgressBar';
+import { formatCurrency } from '../utils/formatCurrency';
 
-function BudgetManager({ expenses, onBudgetChange }) {
-  // Initialize budget from localStorage or default to 2000
-  const [budget, setBudget] = useState(() => {
-    const savedBudget = localStorage.getItem('monthly_budget');
-    return savedBudget !== null ? parseFloat(savedBudget) : 2000;
-  });
-  
+function BudgetManager({ budget = 2000, expenses, onBudgetChange }) {
   const [isEditing, setIsEditing] = useState(false);
-  const [tempBudget, setTempBudget] = useState(budget.toString());
-
-  // Save to localStorage whenever budget changes
-  useEffect(() => {
-    localStorage.setItem('monthly_budget', budget);
-    if (onBudgetChange) {
-      onBudgetChange(budget);
-    }
-  }, [budget, onBudgetChange]);
+  const [tempBudget, setTempBudget] = useState(String(budget));
 
   // Calculate current month's expenses
   const currentDate = new Date();
@@ -38,18 +25,11 @@ function BudgetManager({ expenses, onBudgetChange }) {
     e.preventDefault();
     const newBudget = parseFloat(tempBudget);
     if (!isNaN(newBudget) && newBudget >= 0) {
-      setBudget(newBudget);
+      if (onBudgetChange) {
+        onBudgetChange(newBudget);
+      }
       setIsEditing(false);
     }
-  };
-
-  // Format currency for alerts
-  const formatCurrency = (value) => {
-    return new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: 'INR',
-      maximumFractionDigits: 2
-    }).format(value);
   };
 
   return (
@@ -63,7 +43,7 @@ function BudgetManager({ expenses, onBudgetChange }) {
           <button 
             className="btn-primary" 
             onClick={() => {
-              setTempBudget(budget.toString());
+              setTempBudget(String(budget));
               setIsEditing(true);
             }}
             style={{ padding: '0.5rem 1rem', fontSize: '0.85rem' }}

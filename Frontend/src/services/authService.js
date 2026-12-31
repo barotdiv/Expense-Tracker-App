@@ -1,4 +1,5 @@
-const API_URL = '/api/auth';
+const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+const API_URL = `${API_BASE}/api/auth`;
 
 const authService = {
   async login(email, password) {
@@ -22,7 +23,7 @@ const authService = {
       }
       return data;
     } catch (err) {
-      throw new Error(err.message || 'Unable to reach authentication server');
+      throw new Error(err.message || 'Unable to reach authentication server', { cause: err });
     }
   },
 
@@ -47,7 +48,7 @@ const authService = {
       }
       return data;
     } catch (err) {
-      throw new Error(err.message || 'Unable to reach authentication server');
+      throw new Error(err.message || 'Unable to reach authentication server', { cause: err });
     }
   },
 
@@ -96,7 +97,7 @@ const authService = {
       localStorage.setItem('spendwise_user', JSON.stringify(data.user));
       return data.user;
     } catch (err) {
-      throw new Error(err.message || 'Unable to reach authentication server');
+      throw new Error(err.message || 'Unable to reach authentication server', { cause: err });
     }
   },
 
@@ -126,7 +127,7 @@ const authService = {
       }
       return data.budget;
     } catch (err) {
-      throw new Error(err.message || 'Unable to reach authentication server');
+      throw new Error(err.message || 'Unable to reach authentication server', { cause: err });
     }
   }
 };

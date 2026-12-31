@@ -1,5 +1,6 @@
 import React from 'react';
 import { CATEGORIES } from '../constants/categories';
+import { formatCurrency } from '../utils/formatCurrency';
 
 function CategoryBreakdown({ expenses }) {
   const totalSpent = expenses.reduce((sum, item) => sum + item.amount, 0);
@@ -15,15 +16,6 @@ function CategoryBreakdown({ expenses }) {
   // 2. Filter out categories with 0 spending and sort by amount descending
   .filter((cat) => cat.amount > 0)
   .sort((a, b) => b.amount - a.amount);
-
-  // Format currency
-  const formatCurrency = (value) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-      maximumFractionDigits: 2
-    }).format(value);
-  };
 
   if (categorySpending.length === 0) {
     return null; // Don't show anything if there are no expenses yet

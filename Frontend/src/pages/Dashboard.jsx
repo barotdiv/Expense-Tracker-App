@@ -50,11 +50,19 @@ function Dashboard() {
     }
   };
 
-  const handleEditExpense = async (id, updatedAmount) => {
+  const handleEditExpense = async (id, updatedFields) => {
     try {
       const expenseToUpdate = expenses.find((exp) => exp.id === id);
       if (!expenseToUpdate) return;
-      const updatedData = { ...expenseToUpdate, amount: parseFloat(updatedAmount) };
+      const updatedData =
+        typeof updatedFields === 'object' && updatedFields !== null
+          ? {
+              title: updatedFields.title ?? expenseToUpdate.title,
+              amount: parseFloat(updatedFields.amount ?? expenseToUpdate.amount),
+              category: updatedFields.category ?? expenseToUpdate.category,
+              date: updatedFields.date ?? expenseToUpdate.date,
+            }
+          : { ...expenseToUpdate, amount: parseFloat(updatedFields) };
       await dispatch(editExpense({ id, updatedData })).unwrap();
     } catch (err) {
       console.error('Failed to update expense:', err);
@@ -113,6 +121,7 @@ function Dashboard() {
 
         {/* Dashboard overview stats: Budget, Spent, Remaining */}
         <BudgetManager
+          budget={budget}
           expenses={expenses}
           onBudgetChange={handleBudgetChange}
         />

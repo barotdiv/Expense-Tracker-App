@@ -1,16 +1,8 @@
 import React from 'react';
+import { formatCurrency } from '../utils/formatCurrency';
 
 function BudgetSummary({ budget, totalSpent, remainingBudget, usagePercentage }) {
   const isNegative = remainingBudget < 0;
-
-  // Format currency
-  const formatCurrency = (value) => {
-    return new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: 'INR',
-      maximumFractionDigits: 2
-    }).format(value);
-  };
 
   return (
     <div className="stats-grid animate-fadein">
